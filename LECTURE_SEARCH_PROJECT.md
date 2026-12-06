@@ -417,7 +417,7 @@ Plan: start with one course you know well (~20 lectures), screen-only first; the
 3. Slide alignment: TF-IDF helped on MIT L1 but not L2 (dense-only 0.71 vs 0.63 transcript-only); more held-out lectures would settle it.
 4. Board crop/upscale is untested on real board footage (no board lectures in either course); an NPTEL board lecture would test it.
 5. Not built (stretch, low value for the demo): multi-user workspaces, speaker diarization, storing original Hinglish text, ingest progress percentage, .docx notes.
-6. Demo video: script at `docs/demo-script.md`; the user chose not to record it during exams.
+6. Demo video: replaced by three silent GIFs in the README (`docs/media/`, recorded from the live demo 2026-12-06); the user chose not to record a narrated video. The script stays in `docs/demo-script.md` if wanted later.
 
 **Gotchas:** long CPU jobs (Whisper) can be killed by Claude Code's low-memory reaper when the session is idle (start it with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` for long runs); the Gemini free tier often returns 503/504, and `judge.py` stops at the first error on purpose; `.claude/worktrees/` holds old agent worktrees (merged; safe to delete).
 
@@ -469,7 +469,7 @@ Recent results:
 ### Week 4 — Rigor + polish
 - [x] Board lectures via vision model; layout detection (board layouts supported by the prompt, untested: the demo course has no board lectures)
 - [ ] Complete eval set (incl. unanswerable + visual-only); run all ablations. Partly done: the unanswerable questions exist, retrieval-mode and reranker ablations are done; the answer-quality eval is partly graded (26/55); chunking, embedding and classifier ablations are done; Whisper and on-screen-text ablations done; 10 visual-only questions added 2026-11-27; answer grading complete (55/55)
-- [ ] Deploy (live link), demo video (2 min), README with architecture diagram + results table. Partly done: deployed on Vercel and the README has a results table and an ASCII architecture sketch; still to do are the demo video and a proper diagram
+- [x] Deploy (live link), demo (README GIFs instead of a narrated video), README with architecture diagram (Mermaid, updated 2026-12-06 with slides/notes/board enhance) + results table + results-at-a-glance
 - [ ] Stretch: back-of-class handling, Hinglish. Hinglish is partly handled: Whisper translates the speech to English. Back-of-class handling done 2026-11-27 (`visual/enhance.py`): a `board_far` frame, or a screen/board frame read with readability < 0.6, is cropped to the region holding ink (NumPy: pixels far from a local blur, counted per cell, borders ignored, padded, minimum size), upscaled to 1600 px wide with Pillow LANCZOS + autocontrast + unsharp mask, and read again (crops batched 6 per call); the read with the higher readability is kept and marked `enhanced` in `reads.json`, so a rerun never retries a frame. Frames read below 0.3 add no `visual_text`, and the lecture list shows "screen · 97% readable" or flags "board hard to read" (quality < 0.5). Implemented but untested on real board footage, since the demo courses have no board lectures; on the existing screen lectures the few low-readability frames fill the screen, so no crop is made and nothing changes
 
 Rule: always keep the system working end to end; improve one stage at a time and measure.

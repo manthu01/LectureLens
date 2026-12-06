@@ -2,9 +2,23 @@
 
 **Ctrl+F for your entire semester of lectures.** Ask a question, get an answer grounded only in what was taught, and jump to the exact second the lecturer explained it.
 
-> Status: work in progress. Search, cited answers, summaries, topic timelines, quizzes and reading the screen from the video work. Cropping/upscaling far-away boards is built but untested on real board footage (the demo courses have no board lectures).
+> Status: complete. Every planned feature is built, deployed and evaluated (results below). One known gap: cropping and upscaling far-away boards is built but untested on real board footage, since the demo courses have no board lectures.
 
 **Live demo:** https://lecturelens-app.vercel.app (read-only, over CampusX's "100 Days of Machine Learning" lectures 1–10 and MIT OpenCourseWare 6.0001 lectures 1–2 with their slides; the first request after a quiet spell takes a few extra seconds while the backend starts).
+
+### See it in action
+
+**Ask a question, click a citation, and the video jumps to that moment** (the transcript follows along):
+
+![Asking a question and jumping to the cited moment](docs/media/lecturelens-ask-and-jump.gif)
+
+**If the lectures don't cover it, it says so** and links the closest moments instead of guessing:
+
+![Refusing an uncovered question](docs/media/lecturelens-refusal.gif)
+
+**Per-lecture summary and a practice quiz**, each answer linked back to where it was taught:
+
+![Lecture summary and quiz](docs/media/lecturelens-summary-quiz.gif)
 
 ## What it does
 
@@ -18,6 +32,19 @@
 - **Refuses when the lectures don't cover it**, and shows the closest moments instead of guessing.
 - **Summarises each lecture** with timestamped key points and a clickable topic timeline that greys out off-topic stretches.
 - **Generates practice quizzes** from a lecture's own content, each question linked to the moment it was explained.
+
+### Results at a glance
+
+| What was measured | Result |
+|---|---|
+| Right moment ranked first (55 questions, 10 lectures) | **95%** (hybrid search), 100% in the top 5 |
+| Questions answered only on screen, never said (10) | **90%** ranked first with screen reading, 40% without |
+| Answer claims backed by the cited lecture excerpts (Gemini judge) | **121 / 122** |
+| Answers matching the gold answer | **54 / 55** |
+| Questions the lectures don't cover, correctly refused | **11 / 11** |
+| Transcript segments matched to the right slide (held-out lecture) | **82%** exact, 97% within one slide |
+
+Details, caveats and ablations are in [Evaluation](#evaluation).
 
 ### Why not just ask a chatbot?
 
@@ -45,9 +72,15 @@ flowchart LR
         SRC --> VID["video, 720p<br/>(yt-dlp)"]
         VID --> KF["key frames<br/>ink-change detection,<br/>face cam masked"]
         KF --> VLM["Gemini reads each frame<br/>text, handwriting, diagrams<br/>+ layout"]
+        VLM -- "hard to read" --> ENH["crop to the writing,<br/>upscale, read again"]
+        ENH --> AL
         CL --> AL["attach on-screen text<br/>to segments by time"]
         VLM --> AL
-        AL --> EMB["embed 'topic. text On screen: ...'<br/>bge-small dense + BM25 sparse"]
+        SL["uploaded slides<br/>PDF / PPTX"] --> SA["match each segment<br/>to its slide (monotonic DP)"]
+        AL --> SA
+        SA --> EMB["embed 'topic. text On screen: ... Slide: ...'<br/>bge-small dense + BM25 sparse"]
+        NT["uploaded notes<br/>PDF / MD / TXT"] --> NP["~200-word passages,<br/>cited by page"]
+        NP --> EMB
     end
 
     subgraph Ask["Question answering"]
