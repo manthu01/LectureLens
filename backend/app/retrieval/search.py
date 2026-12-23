@@ -6,13 +6,13 @@ confidence signal for refusing questions the lectures don't cover.
 """
 
 import math
-from functools import lru_cache
 
 from app.config import settings
+from app.once import cached_once
 from app.retrieval import store
 
 
-@lru_cache
+@cached_once
 def _reranker(model: str):
     from fastembed.rerank.cross_encoder import TextCrossEncoder
 

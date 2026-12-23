@@ -7,11 +7,11 @@ returns transcript segments only, since the transcript view, timeline, summary a
 """
 
 import uuid
-from functools import lru_cache
 
 from qdrant_client import QdrantClient, models
 
 from app.config import settings
+from app.once import cached_once
 
 # v2: named vectors ("dense" + sparse "bm25"). Bump the suffix whenever the schema changes;
 # startup re-indexes lectures from their cached transcripts when the collection is missing.
@@ -21,21 +21,21 @@ index_version = 0
 MODES = ("dense", "bm25", "hybrid")
 
 
-@lru_cache
+@cached_once
 def _dense():
     from fastembed import TextEmbedding
 
     return TextEmbedding(settings.embedding_model)
 
 
-@lru_cache
+@cached_once
 def _sparse():
     from fastembed import SparseTextEmbedding
 
     return SparseTextEmbedding("Qdrant/bm25")
 
 
-@lru_cache
+@cached_once
 def _client() -> QdrantClient:
     if settings.qdrant_url:
         return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
